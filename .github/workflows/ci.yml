@@ -26,6 +26,7 @@ jobs:
       - name: Logi przy błędzie
         if: failure()
         run: docker compose logs
+
   build-and-push:
     needs: test
     runs-on: ubuntu-24.04
@@ -42,6 +43,7 @@ jobs:
         run: docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" backend
       - name: Publikacja
         run: docker push --all-tags "$IMAGE"
+
   build-frontend:
     runs-on: ubuntu-24.04
     permissions:
@@ -78,8 +80,8 @@ jobs:
           docker compose -f docker-compose.ci.yml up -d --wait
       - name: Test dymny backendu i frontendu
         run: |
-          curl --fail http://localhost:8000/health
-          curl --fail http://localhost:8080/
+          curl --fail --retry 5 --retry-delay 1 --retry-connrefused http://localhost:8000/health
+          curl --fail --retry 5 --retry-delay 1 --retry-connrefused http://localhost:8080/
       - name: Logi przy błędzie
         if: failure()
         run: docker compose -f docker-compose.ci.yml logs
