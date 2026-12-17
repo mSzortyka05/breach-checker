@@ -14,6 +14,25 @@ services:
       timeout: 3s
       retries: 5
 
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  log:
+    build: ./log
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   backend:
     image: ${BACKEND_IMAGE}
     read_only: true
@@ -24,6 +43,8 @@ services:
     tmpfs:
       - /tmp
     environment:
+      REDIS_HOST: redis
+      LOG_URL: http://log:5001/log
       DB_HOST: db
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
